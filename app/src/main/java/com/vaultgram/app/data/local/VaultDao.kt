@@ -23,6 +23,18 @@ data class ChatWithLastMessage(
     val messageCount: Int
 )
 
+data class MessageSearchResult(
+    val id: String,
+    val chatId: String,
+    val type: String,
+    val text: String,
+    val originalFileName: String?,
+    val createdAt: Long,
+    val chatName: String,
+    val chatEmoji: String,
+    val chatColorHex: Long
+)
+
 @Dao
 interface VaultDao {
 
@@ -36,6 +48,18 @@ interface VaultDao {
         ORDER BY c.pinned DESC, c.updatedAt DESC
     """)
     fun observeChatsWithSummary(): Flow<List<ChatWithLastMessage>>
+
+    @Query("""
+        SELECT m.id, m.chatId, m.type, m.text, m.originalFileName, m.createdAt,
+               c.name AS chatName, c.emoji AS chatEmoji, c.colorHex AS chatColorHex
+        FROM messages m
+        INNER JOIN chats c ON m.chatId = c.id
+        WHERE m.text LIKE '%' || :query || '%'
+           OR IFNULL(m.originalFileName, '') LIKE '%' || :query || '%'
+        ORDER BY m.createdAt DESC
+        LIMIT 150
+    """)
+    fun searchMessages(query: String): Flow<List<MessageSearchResult>>
 
     @Query("SELECT * FROM chats ORDER BY pinned DESC, updatedAt DESC")
     suspend fun getAllChats(): List<ChatEntity>

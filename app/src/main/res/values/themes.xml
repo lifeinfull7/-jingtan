@@ -1,6 +1,7 @@
 <resources>
-    <style name="Theme.VaultGram" parent="android:Theme.Material.NoActionBar">
-        <item name="android:statusBarColor">#FF0E1621</item>
-        <item name="android:navigationBarColor">#FF0E1621</item>
+    <style name="Theme.VaultGram" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:statusBarColor">#FFF6EFE6</item>
+        <item name="android:navigationBarColor">#FFF6EFE6</item>
+        <item name="android:windowLightStatusBar">true</item>
     </style>
 </resources>

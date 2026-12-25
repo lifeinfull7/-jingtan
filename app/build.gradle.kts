@@ -1,5 +1,3 @@
-import java.io.File
-
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -16,8 +14,8 @@ android {
         applicationId = "com.vaultgram.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 10001
-        versionName = "1.0.01"
+        versionCode = 10002
+        versionName = "1.0.02"
 
         vectorDrawables {
             useSupportLibrary = true
@@ -26,12 +24,18 @@ android {
 
     signingConfigs {
         create("release") {
-            val keystoreFile = file("release.keystore")
-            if (keystoreFile.exists()) {
-                storeFile = keystoreFile
+            val customKeystore = file("release.keystore")
+            val fixedKeystore = file("vaultgram-fixed.keystore")
+            if (customKeystore.exists()) {
+                storeFile = customKeystore
                 storePassword = System.getenv("KEYSTORE_PASSWORD") ?: ""
                 keyAlias = System.getenv("KEY_ALIAS") ?: ""
                 keyPassword = System.getenv("KEY_PASSWORD") ?: ""
+            } else {
+                storeFile = fixedKeystore
+                storePassword = "vaultgram2026"
+                keyAlias = "vaultgram_fixed"
+                keyPassword = "vaultgram2026"
             }
         }
     }
@@ -43,13 +47,10 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            val keystoreFile = file("release.keystore")
-            signingConfig = if (keystoreFile.exists()) {
-                signingConfigs.getByName("release")
-            } else {
-                // Fallback to debug signing so CI-built Release APK is directly installable
-                signingConfigs.getByName("debug")
-            }
+            signingConfig = signingConfigs.getByName("release")
+        }
+        debug {
+            signingConfig = signingConfigs.getByName("release")
         }
     }
 

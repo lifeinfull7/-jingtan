@@ -11,8 +11,8 @@ import kotlinx.serialization.Serializable
 data class ChatEntity(
     @PrimaryKey val id: String,
     val name: String,
-    val emoji: String = "🔒",
-    val colorHex: Long = 0xFF2AABEE,
+    val emoji: String = "✉️",
+    val colorHex: Long = 0xFFC86B3C,
     val description: String = "",
     val pinned: Boolean = false,
     val createdAt: Long = System.currentTimeMillis(),

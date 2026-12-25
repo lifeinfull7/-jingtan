@@ -4,6 +4,8 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.vaultgram.app.ui.VaultGramAppRoot
 import com.vaultgram.app.ui.VaultViewModel
@@ -14,8 +16,9 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            VaultGramTheme {
-                val vm: VaultViewModel = viewModel()
+            val vm: VaultViewModel = viewModel()
+            val isWarmTheme by vm.isWarmTheme.collectAsState()
+            VaultGramTheme(isWarmTheme = isWarmTheme) {
                 VaultGramAppRoot(viewModel = vm)
             }
         }

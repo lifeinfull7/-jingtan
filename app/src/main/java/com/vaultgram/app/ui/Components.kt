@@ -4,6 +4,7 @@ import android.net.Uri
 import android.widget.MediaController
 import android.widget.VideoView
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -13,18 +14,20 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
@@ -45,7 +48,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -55,22 +62,20 @@ import coil.compose.AsyncImage
 import com.vaultgram.app.data.backup.RestoreMode
 import com.vaultgram.app.data.backup.StorageStats
 import com.vaultgram.app.data.local.MessageEntity
-import com.vaultgram.app.ui.theme.AccentBlue
-import com.vaultgram.app.ui.theme.BgDeep
-import com.vaultgram.app.ui.theme.BgSurface
-import com.vaultgram.app.ui.theme.DangerRed
-import com.vaultgram.app.ui.theme.OfflineGreen
-import com.vaultgram.app.ui.theme.TextPrimary
-import com.vaultgram.app.ui.theme.TextSecondary
+import com.vaultgram.app.ui.theme.LocalVaultPalette
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-val PresetEmojis = listOf("🔒", "💬", "📸", "🎬", "📝", "💡", "📁", "🛡️", "🌟", "🔖")
+val PresetEmojis = listOf(
+    "✉️", "🔒", "💬", "📸", "🎬", "📝",
+    "💡", "📁", "🛡️", "🌟", "🔖", "🏡"
+)
+
 val PresetColors = listOf(
-    0xFF2AABEE, 0xFF10B981, 0xFFF59E0B, 0xFF8B5CF6,
-    0xFFEC4899, 0xFFEF4444, 0xFF06B6D4, 0xFF6366F1
+    0xFFC86B3C, 0xFFD97706, 0xFF2AABEE, 0xFF10B981,
+    0xFF8B5CF6, 0xFFEC4899, 0xFFEF4444, 0xFF06B6D4
 )
 
 fun formatBytes(bytes: Long): String {
@@ -87,27 +92,155 @@ fun formatTime(timestamp: Long): String {
     return sdf.format(Date(timestamp))
 }
 
+fun highlightKeyword(
+    text: String,
+    query: String,
+    highlightBg: Color,
+    highlightFg: Color
+): AnnotatedString {
+    val q = query.trim()
+    if (q.isEmpty() || text.isEmpty()) return AnnotatedString(text)
+    val lowerText = text.lowercase(Locale.getDefault())
+    val lowerQuery = q.lowercase(Locale.getDefault())
+    return buildAnnotatedString {
+        var cursor = 0
+        while (cursor < text.length) {
+            val matchIndex = lowerText.indexOf(lowerQuery, cursor)
+            if (matchIndex < 0) {
+                append(text.substring(cursor))
+                break
+            }
+            if (matchIndex > cursor) {
+                append(text.substring(cursor, matchIndex))
+            }
+            withStyle(
+                SpanStyle(
+                    background = highlightBg,
+                    color = highlightFg,
+                    fontWeight = FontWeight.Bold
+                )
+            ) {
+                append(text.substring(matchIndex, matchIndex + q.length))
+            }
+            cursor = matchIndex + q.length
+        }
+    }
+}
+
+@Composable
+private fun IconAndColorPickerSection(
+    emoji: String,
+    onEmojiChange: (String) -> Unit,
+    colorHex: Long,
+    onColorChange: (Long) -> Unit
+) {
+    val palette = LocalVaultPalette.current
+
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(46.dp)
+                    .clip(CircleShape)
+                    .background(Color(colorHex)),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(emoji.ifBlank { "✉️" }, fontSize = 22.sp)
+            }
+            OutlinedTextField(
+                value = emoji,
+                onValueChange = { input ->
+                    if (input.length <= 4) onEmojiChange(input)
+                },
+                label = { Text("自定义图标 / 汉字") },
+                singleLine = true,
+                modifier = Modifier.weight(1f)
+            )
+        }
+
+        Text("预设图标", color = palette.textSecondary, fontSize = 12.sp)
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            PresetEmojis.chunked(6).forEach { rowEmojis ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    rowEmojis.forEach { e ->
+                        val selected = emoji == e
+                        Box(
+                            modifier = Modifier
+                                .size(38.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    if (selected) palette.accent.copy(alpha = 0.25f) else palette.bgDeep
+                                )
+                                .then(
+                                    if (selected) Modifier.border(1.5.dp, palette.accent, CircleShape)
+                                    else Modifier
+                                )
+                                .clickable { onEmojiChange(e) },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(e, fontSize = 18.sp)
+                        }
+                    }
+                }
+            }
+        }
+
+        Text("主题色", color = palette.textSecondary, fontSize = 12.sp)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            PresetColors.forEach { c ->
+                Box(
+                    modifier = Modifier
+                        .size(28.dp)
+                        .clip(CircleShape)
+                        .background(Color(c))
+                        .clickable { onColorChange(c) },
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (colorHex == c) {
+                        Text("✓", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    }
+                }
+            }
+        }
+    }
+}
+
 @Composable
 fun ChatEditorDialog(
     title: String,
     initialName: String = "",
-    initialEmoji: String = "🔒",
-    initialColor: Long = 0xFF2AABEE,
+    initialEmoji: String = "✉️",
+    initialColor: Long = 0xFFC86B3C,
     initialDescription: String = "",
+    showSetAsDefaultOption: Boolean = false,
     onDismiss: () -> Unit,
-    onConfirm: (name: String, emoji: String, colorHex: Long, description: String) -> Unit
+    onConfirm: (name: String, emoji: String, colorHex: Long, description: String, saveAsDefault: Boolean) -> Unit
 ) {
+    val palette = LocalVaultPalette.current
     var name by remember { mutableStateOf(initialName) }
     var emoji by remember { mutableStateOf(initialEmoji) }
     var colorHex by remember { mutableLongStateOf(initialColor) }
     var description by remember { mutableStateOf(initialDescription) }
+    var saveAsDefault by remember { mutableStateOf(false) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = BgSurface,
-        title = { Text(title, color = TextPrimary, fontWeight = FontWeight.Bold) },
+        containerColor = palette.bgSurface,
+        title = { Text(title, color = palette.textPrimary, fontWeight = FontWeight.Bold) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
@@ -122,49 +255,39 @@ fun ChatEditorDialog(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
-                Text("选择图标", color = TextSecondary, fontSize = 12.sp)
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    PresetEmojis.take(6).forEach { e ->
-                        Box(
-                            modifier = Modifier
-                                .size(38.dp)
-                                .clip(CircleShape)
-                                .background(if (emoji == e) AccentBlue.copy(alpha = 0.35f) else BgDeep)
-                                .clickable { emoji = e },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(e, fontSize = 18.sp)
-                        }
-                    }
-                }
-                Text("主题色", color = TextSecondary, fontSize = 12.sp)
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    PresetColors.take(6).forEach { c ->
-                        Box(
-                            modifier = Modifier
-                                .size(32.dp)
-                                .clip(CircleShape)
-                                .background(Color(c))
-                                .clickable { colorHex = c },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            if (colorHex == c) {
-                                Text("✓", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                            }
-                        }
+                IconAndColorPickerSection(
+                    emoji = emoji,
+                    onEmojiChange = { emoji = it },
+                    colorHex = colorHex,
+                    onColorChange = { colorHex = it }
+                )
+                if (showSetAsDefaultOption) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { saveAsDefault = !saveAsDefault },
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Checkbox(
+                            checked = saveAsDefault,
+                            onCheckedChange = { saveAsDefault = it }
+                        )
+                        Text(
+                            text = "将该图标与颜色设为默认建群图标",
+                            color = palette.textPrimary,
+                            fontSize = 13.sp
+                        )
                     }
                 }
             }
         },
         confirmButton = {
             Button(
-                onClick = { if (name.isNotBlank()) onConfirm(name, emoji, colorHex, description) },
+                onClick = {
+                    if (name.isNotBlank()) {
+                        onConfirm(name, emoji.ifBlank { "✉️" }, colorHex, description, saveAsDefault)
+                    }
+                },
                 enabled = name.isNotBlank()
             ) {
                 Text("保存")
@@ -172,7 +295,59 @@ fun ChatEditorDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("取消", color = TextSecondary)
+                Text("取消", color = palette.textSecondary)
+            }
+        }
+    )
+}
+
+@Composable
+fun DefaultGroupIconDialog(
+    currentEmoji: String,
+    currentColor: Long,
+    onDismiss: () -> Unit,
+    onSave: (emoji: String, colorHex: Long) -> Unit
+) {
+    val palette = LocalVaultPalette.current
+    var emoji by remember { mutableStateOf(currentEmoji) }
+    var colorHex by remember { mutableLongStateOf(currentColor) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = palette.bgSurface,
+        title = {
+            Column {
+                Text("设置默认建群图标", color = palette.textPrimary, fontWeight = FontWeight.Bold)
+                Text(
+                    "之后新建聊天/群组时将自动使用该图标与主题色",
+                    color = palette.textSecondary,
+                    fontSize = 12.sp
+                )
+            }
+        },
+        text = {
+            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                IconAndColorPickerSection(
+                    emoji = emoji,
+                    onEmojiChange = { emoji = it },
+                    colorHex = colorHex,
+                    onColorChange = { colorHex = it }
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    onSave(emoji.ifBlank { "✉️" }, colorHex)
+                    onDismiss()
+                }
+            ) {
+                Text("设为默认")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("取消", color = palette.textSecondary)
             }
         }
     )
@@ -185,15 +360,17 @@ fun BackupRestoreDialog(
     onExportClick: () -> Unit,
     onRestoreClick: (RestoreMode) -> Unit
 ) {
+    val palette = LocalVaultPalette.current
+
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = BgSurface,
+        containerColor = palette.bgSurface,
         title = {
             Column {
-                Text("本地备份与恢复 (.vgram)", color = TextPrimary, fontWeight = FontWeight.Bold)
+                Text("本地备份与恢复 (.vgram)", color = palette.textPrimary, fontWeight = FontWeight.Bold)
                 Text(
                     "纯离线打包 · 无损原图原视频",
-                    color = OfflineGreen,
+                    color = palette.offlineGreen,
                     fontSize = 12.sp
                 )
             }
@@ -204,19 +381,19 @@ fun BackupRestoreDialog(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(12.dp))
-                        .background(BgDeep)
+                        .background(palette.bgDeep)
                         .padding(12.dp)
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("当前本机密匣数据", color = TextSecondary, fontSize = 12.sp)
+                        Text("当前本机密匣数据", color = palette.textSecondary, fontSize = 12.sp)
                         Text(
                             "聊天室：${stats.chatCount} 个 · 消息：${stats.messageCount} 条",
-                            color = TextPrimary,
+                            color = palette.textPrimary,
                             fontSize = 14.sp
                         )
                         Text(
                             "原图/视频文件：${stats.mediaCount} 个 · 占用 ${formatBytes(stats.totalMediaBytes)}",
-                            color = TextPrimary,
+                            color = palette.textPrimary,
                             fontSize = 14.sp
                         )
                     }
@@ -247,7 +424,7 @@ fun BackupRestoreDialog(
                         onDismiss()
                         onRestoreClick(RestoreMode.OVERWRITE)
                     },
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = DangerRed),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = palette.dangerRed),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text("覆盖恢复备份（清空后还原）")
@@ -257,7 +434,7 @@ fun BackupRestoreDialog(
         confirmButton = {},
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("关闭", color = TextSecondary)
+                Text("关闭", color = palette.textSecondary)
             }
         }
     )

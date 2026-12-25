@@ -9,6 +9,7 @@ import com.vaultgram.app.data.backup.RestoreMode
 import com.vaultgram.app.data.backup.StorageStats
 import com.vaultgram.app.data.local.ChatWithLastMessage
 import com.vaultgram.app.data.local.MessageEntity
+import com.vaultgram.app.data.local.MessageSearchResult
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -23,7 +24,9 @@ import java.io.File
 @OptIn(ExperimentalCoroutinesApi::class)
 class VaultViewModel(application: Application) : AndroidViewModel(application) {
 
-    private val repo = (application as VaultGramApp).repository
+    private val app = application as VaultGramApp
+    private val repo = app.repository
+    private val prefs = app.preferences
 
     val chats: StateFlow<List<ChatWithLastMessage>> = repo.observeChats()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
@@ -36,6 +39,31 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
             if (chatId == null) flowOf(emptyList()) else repo.observeMessages(chatId)
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    private val _globalSearchQuery = MutableStateFlow("")
+    val globalSearchQuery: StateFlow<String> = _globalSearchQuery.asStateFlow()
+
+    val globalMessageSearchResults: StateFlow<List<MessageSearchResult>> = _globalSearchQuery
+        .flatMapLatest { q ->
+            val trimmed = q.trim()
+            if (trimmed.isEmpty()) flowOf(emptyList()) else repo.searchMessages(trimmed)
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    private val _pendingFocusMessageId = MutableStateFlow<String?>(null)
+    val pendingFocusMessageId: StateFlow<String?> = _pendingFocusMessageId.asStateFlow()
+
+    private val _pendingInChatQuery = MutableStateFlow<String?>(null)
+    val pendingInChatQuery: StateFlow<String?> = _pendingInChatQuery.asStateFlow()
+
+    private val _isWarmTheme = MutableStateFlow(prefs.isWarmTheme())
+    val isWarmTheme: StateFlow<Boolean> = _isWarmTheme.asStateFlow()
+
+    private val _defaultGroupEmoji = MutableStateFlow(prefs.getDefaultGroupEmoji())
+    val defaultGroupEmoji: StateFlow<String> = _defaultGroupEmoji.asStateFlow()
+
+    private val _defaultGroupColor = MutableStateFlow(prefs.getDefaultGroupColor())
+    val defaultGroupColor: StateFlow<Long> = _defaultGroupColor.asStateFlow()
 
     private val _stats = MutableStateFlow(StorageStats())
     val stats: StateFlow<StorageStats> = _stats.asStateFlow()
@@ -55,6 +83,43 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
 
     fun selectChat(chatId: String?) {
         _selectedChatId.value = chatId
+        if (chatId == null) {
+            _pendingFocusMessageId.value = null
+            _pendingInChatQuery.value = null
+        }
+    }
+
+    fun openChatFromSearch(chatId: String, messageId: String, keyword: String) {
+        _pendingFocusMessageId.value = messageId
+        _pendingInChatQuery.value = keyword.trim()
+        _selectedChatId.value = chatId
+    }
+
+    fun consumePendingFocus() {
+        _pendingFocusMessageId.value = null
+    }
+
+    fun consumePendingInChatQuery() {
+        _pendingInChatQuery.value = null
+    }
+
+    fun updateGlobalSearchQuery(query: String) {
+        _globalSearchQuery.value = query
+    }
+
+    fun toggleTheme() {
+        val next = !_isWarmTheme.value
+        _isWarmTheme.value = next
+        prefs.setWarmTheme(next)
+        _statusBanner.value = if (next) "已切换为暖色护眼界面" else "已切换为深色夜间界面"
+    }
+
+    fun updateDefaultGroupIcon(emoji: String, colorHex: Long) {
+        val safeEmoji = emoji.trim().ifBlank { "✉️" }
+        prefs.setDefaultGroupIcon(safeEmoji, colorHex)
+        _defaultGroupEmoji.value = safeEmoji
+        _defaultGroupColor.value = colorHex
+        _statusBanner.value = "默认建群图标已设为 $safeEmoji"
     }
 
     fun getMediaFile(fileName: String): File = repo.getMediaFile(fileName)
@@ -69,9 +134,21 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
         _statusBanner.value = null
     }
 
-    fun createChat(name: String, emoji: String, colorHex: Long, description: String) {
+    fun createChat(
+        name: String,
+        emoji: String,
+        colorHex: Long,
+        description: String,
+        saveAsDefault: Boolean = false
+    ) {
         if (name.isBlank()) return
         viewModelScope.launch {
+            if (saveAsDefault) {
+                val safeEmoji = emoji.trim().ifBlank { "✉️" }
+                prefs.setDefaultGroupIcon(safeEmoji, colorHex)
+                _defaultGroupEmoji.value = safeEmoji
+                _defaultGroupColor.value = colorHex
+            }
             val created = repo.createChat(name, emoji, colorHex, description)
             _selectedChatId.value = created.id
             refreshStats()

@@ -9,6 +9,7 @@ import com.vaultgram.app.data.backup.VaultBackupManifest
 import com.vaultgram.app.data.local.ChatEntity
 import com.vaultgram.app.data.local.ChatWithLastMessage
 import com.vaultgram.app.data.local.MessageEntity
+import com.vaultgram.app.data.local.MessageSearchResult
 import com.vaultgram.app.data.local.VaultDatabase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -47,6 +48,8 @@ class VaultRepository(
 
     fun observeMessages(chatId: String): Flow<List<MessageEntity>> = dao.observeMessages(chatId)
 
+    fun searchMessages(query: String): Flow<List<MessageSearchResult>> = dao.searchMessages(query)
+
     suspend fun ensureWelcomeChat() = withContext(Dispatchers.IO) {
         if (dao.getChatCount() == 0) {
             val now = System.currentTimeMillis()
@@ -55,8 +58,8 @@ class VaultRepository(
                 ChatEntity(
                     id = chatId,
                     name = "密匣使用指南",
-                    emoji = "🛡️",
-                    colorHex = 0xFF2AABEE,
+                    emoji = "✉️",
+                    colorHex = 0xFFC86B3C,
                     description = "纯离线本地聊天与原图原视频归档",
                     pinned = true,
                     createdAt = now,
@@ -68,7 +71,7 @@ class VaultRepository(
                     id = UUID.randomUUID().toString(),
                     chatId = chatId,
                     type = "TEXT",
-                    text = "欢迎使用 VaultGram 密匣 v1.0.01！\n\n• 100% 纯离线：本应用未申请任何网络权限，数据仅存于本机。\n• 无限建群/聊天：点击右下角 + 号可无限创建不同主题的本地聊天室。\n• 原图/原视频无损保存：发送的图片和视频按原始字节直存，零压缩。\n• 全量本地备份与恢复：点击顶部备份图标，可将所有聊天记录与原文件打包为 .vgram 文件，随时合并或覆盖恢复。",
+                    text = "欢迎使用 VaultGram 密匣 v1.0.02！\n\n• 100% 纯离线：本应用未申请任何网络权限，数据仅存于本机。\n• 无限建群/聊天：点击右下角 + 号可无限创建本地聊天室，并可在顶栏或新建弹窗里设置默认建群图标。\n• 搜索已发送文字：支持首页全局搜索已发送文字直达原消息，也支持进入聊天后点击顶部放大镜精准定位。\n• 暖色护眼界面：默认暖色主题，点击顶栏明暗图标可一键切换暖色/深色模式。\n• 原图/原视频无损保存 & .vgram 全量本地备份恢复。",
                     createdAt = now
                 )
             )
@@ -85,7 +88,7 @@ class VaultRepository(
         val chat = ChatEntity(
             id = UUID.randomUUID().toString(),
             name = name.trim(),
-            emoji = emoji.ifBlank { "💬" },
+            emoji = emoji.ifBlank { "✉️" },
             colorHex = colorHex,
             description = description.trim(),
             pinned = false,
@@ -107,7 +110,7 @@ class VaultRepository(
         dao.updateChat(
             existing.copy(
                 name = name.trim(),
-                emoji = emoji.ifBlank { "💬" },
+                emoji = emoji.ifBlank { "✉️" },
                 colorHex = colorHex,
                 description = description.trim(),
                 updatedAt = System.currentTimeMillis()
@@ -238,12 +241,10 @@ class VaultRepository(
 
             context.contentResolver.openOutputStream(destUri)?.use { rawOut ->
                 ZipOutputStream(BufferedOutputStream(rawOut, 64 * 1024)).use { zos ->
-                    // 写入 manifest.json
                     zos.putNextEntry(ZipEntry("manifest.json"))
                     zos.write(manifestBytes)
                     zos.closeEntry()
 
-                    // 写入全部无损媒体文件（使用 STORED 或默认流式写入避免二次压缩耗时）
                     val referencedMedia = messages.mapNotNull { it.mediaFileName }.toSet()
                     val buffer = ByteArray(64 * 1024)
                     for (fileName in referencedMedia) {
@@ -316,7 +317,6 @@ class VaultRepository(
                         mediaDir.listFiles()?.forEach { it.delete() }
                     }
 
-                    // 复制解压的媒体原文件到正式目录
                     extractedMediaDir.listFiles()?.forEach { srcFile ->
                         val destFile = getMediaFile(srcFile.name)
                         if (!destFile.exists() || mode == RestoreMode.OVERWRITE) {
