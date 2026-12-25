@@ -385,7 +385,7 @@ fun BackupRestoreDialog(
                         .padding(12.dp)
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("当前本机密匣数据", color = palette.textSecondary, fontSize = 12.sp)
+                        Text("当前本机电邮数据", color = palette.textSecondary, fontSize = 12.sp)
                         Text(
                             "聊天室：${stats.chatCount} 个 · 消息：${stats.messageCount} 条",
                             color = palette.textPrimary,

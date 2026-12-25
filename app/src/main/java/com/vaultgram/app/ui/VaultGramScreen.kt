@@ -263,7 +263,7 @@ fun VaultGramAppRoot(viewModel: VaultViewModel) {
             onDismiss = { showBackupDialog = false },
             onExportClick = {
                 val stamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
-                exportBackupLauncher.launch("VaultGram_v${BuildConfig.VERSION_NAME}_$stamp.vgram")
+                exportBackupLauncher.launch("DianYou_v${BuildConfig.VERSION_NAME}_$stamp.vgram")
             },
             onRestoreClick = { mode ->
                 pendingRestoreMode = mode
@@ -332,7 +332,7 @@ private fun ChatListScreen(
                     Column {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
-                                "VaultGram 密匣",
+                                "电邮",
                                 color = palette.textPrimary,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 17.sp

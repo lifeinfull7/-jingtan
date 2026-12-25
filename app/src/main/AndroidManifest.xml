@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!--
-        VaultGram 密匣 v1.0.02
+        电邮 v1.0.03
         刻意不声明 android.permission.INTERNET 权限，
         在操作系统底层物理保证 100% 纯离线运行、零网络通信。
     -->

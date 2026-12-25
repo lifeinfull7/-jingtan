@@ -1,4 +1,4 @@
-name: Build VaultGram APK (v1.0.02)
+name: Build 电邮 APK (v1.0.03)
 
 on:
   push:
@@ -49,13 +49,13 @@ jobs:
       - name: Prepare Versioned APK Artifact
         run: |
           mkdir -p release-apks
-          cp app/build/outputs/apk/release/app-release.apk release-apks/VaultGram-v1.0.02-release.apk
+          cp app/build/outputs/apk/release/app-release.apk release-apks/DianYou-v1.0.03-release.apk
           ls -lh release-apks/
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: VaultGram-v1.0.02-APK
+          name: DianYou-v1.0.03-APK
           path: release-apks/*.apk
           retention-days: 30
 

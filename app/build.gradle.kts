@@ -14,8 +14,8 @@ android {
         applicationId = "com.vaultgram.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 10002
-        versionName = "1.0.02"
+        versionCode = 10003
+        versionName = "1.0.03"
 
         vectorDrawables {
             useSupportLibrary = true

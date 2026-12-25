@@ -5,43 +5,75 @@
     android:viewportWidth="108"
     android:viewportHeight="108">
 
-    <!-- 后方第一张信件（暖杏米色，左上错位） -->
+    <!-- 后方信件柔和投影（左上平放） -->
     <path
-        android:fillColor="#F7DFC2"
-        android:pathData="M29,30 L67,30 Q71,30 71,34 L71,58 Q71,62 67,62 L29,62 Q25,62 25,58 L25,34 Q25,30 29,30 Z" />
+        android:fillColor="#9E4A1B"
+        android:fillAlpha="0.26"
+        android:pathData="M31.5,35 L64.5,35 Q68,35 68,38.5 L68,57.5 Q68,61 64.5,61 L31.5,61 Q28,61 28,57.5 L28,38.5 Q28,35 31.5,35 Z" />
+
+    <!-- 后方信件主体（暖杏色，平放位于外层/上方偏左） -->
     <path
-        android:strokeColor="#C87544"
-        android:strokeWidth="2.2"
+        android:fillColor="#F5CFA5"
+        android:pathData="M31.5,33 L64.5,33 Q68,33 68,36.5 L68,55.5 Q68,59 64.5,59 L31.5,59 Q28,59 28,55.5 L28,36.5 Q28,33 31.5,33 Z" />
+
+    <!-- 后方信件顶盖高光区 -->
+    <path
+        android:fillColor="#FBE0C1"
+        android:pathData="M31.5,33 L64.5,33 Q67.4,33 67.8,35.4 L49.6,47.2 Q48,48.3 46.4,47.2 L28.2,35.4 Q28.6,33 31.5,33 Z" />
+
+    <!-- 后方信件封口折线 -->
+    <path
+        android:strokeColor="#CE763C"
+        android:strokeWidth="1.9"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
-        android:pathData="M27,33 L48,48 L69,33" />
+        android:pathData="M29.4,35.2 L46.8,46.8 Q48,47.6 49.2,46.8 L66.6,35.2" />
 
-    <!-- 两张信件之间的柔和投影分隔 -->
+    <!-- 后方信件底部微弱折痕 -->
     <path
-        android:fillColor="#B85C2B"
-        android:fillAlpha="0.35"
-        android:pathData="M39,44 L79,44 Q83,44 83,48 L83,74 Q83,78 79,78 L39,78 Q35,78 35,74 L35,48 Q35,44 39,44 Z" />
+        android:strokeColor="#E5B685"
+        android:strokeWidth="1.3"
+        android:strokeLineCap="round"
+        android:pathData="M29.8,57.2 L41.5,46.5" />
 
-    <!-- 前方第二张信件（暖白信封，右下叠放） -->
+    <!-- 前方信件压层阴影（突出内层压叠外层的层次感） -->
+    <path
+        android:fillColor="#9A4516"
+        android:fillAlpha="0.30"
+        android:pathData="M41.5,50.5 L75.5,50.5 Q79,50.5 79,54 L79,73.5 Q79,77 75.5,77 L41.5,77 Q38,77 38,73.5 L38,54 Q38,50.5 41.5,50.5 Z" />
+
+    <!-- 前方信件主体（暖米白色，平放压叠在前方/下方偏右） -->
+    <path
+        android:fillColor="#FFF8EE"
+        android:pathData="M43.5,49 L76.5,49 Q80,49 80,52.5 L80,71.5 Q80,75 76.5,75 L43.5,75 Q40,75 40,71.5 L40,52.5 Q40,49 43.5,49 Z" />
+
+    <!-- 前方信件底部三角微暖底影 -->
+    <path
+        android:fillColor="#F7EBDC"
+        android:pathData="M41.5,73.8 L56.5,61.8 L63.5,61.8 L78.5,73.8 Q77.6,75 76.5,75 L43.5,75 Q42.4,75 41.5,73.8 Z" />
+
+    <!-- 前方信件底部左右折痕 -->
+    <path
+        android:strokeColor="#E9D3BA"
+        android:strokeWidth="1.4"
+        android:strokeLineCap="round"
+        android:pathData="M41.8,73.2 L54.2,62.4" />
+    <path
+        android:strokeColor="#E9D3BA"
+        android:strokeWidth="1.4"
+        android:strokeLineCap="round"
+        android:pathData="M78.2,73.2 L65.8,62.4" />
+
+    <!-- 前方信件顶盖高光区 -->
     <path
         android:fillColor="#FFFDF9"
-        android:pathData="M41,46 L79,46 Q83,46 83,50 L83,74 Q83,78 79,78 L41,78 Q37,78 37,74 L37,50 Q37,46 41,46 Z" />
+        android:pathData="M43.5,49 L76.5,49 Q79.4,49 79.8,51.4 L61.6,63.2 Q60,64.3 58.4,63.2 L40.2,51.4 Q40.6,49 43.5,49 Z" />
 
-    <!-- 前方信件封口折线与底角折痕 -->
+    <!-- 前方信件主封口 V 型折线 -->
     <path
-        android:strokeColor="#D4723B"
-        android:strokeWidth="2.6"
+        android:strokeColor="#D9793D"
+        android:strokeWidth="2.4"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
-        android:pathData="M39.5,48.5 L60,63.5 L80.5,48.5" />
-    <path
-        android:strokeColor="#E8B896"
-        android:strokeWidth="1.8"
-        android:strokeLineCap="round"
-        android:pathData="M39.5,75.5 L53,63.5" />
-    <path
-        android:strokeColor="#E8B896"
-        android:strokeWidth="1.8"
-        android:strokeLineCap="round"
-        android:pathData="M80.5,75.5 L67,63.5" />
+        android:pathData="M41.4,51.2 L58.6,62.8 Q60,63.7 61.4,62.8 L78.6,51.2" />
 </vector>
