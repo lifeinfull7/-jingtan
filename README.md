@@ -1,13 +1,15 @@
-# 电邮 (Android Native Kotlin) — v1.0.03
+# 电邮 (Android Native Kotlin) — v1.0.04
 
 类 Telegram / Signal 交互体验的 **100% 纯离线本地聊天与原图原视频归档 App**。
 
-## v1.0.03 更新内容
-- **App 名称**：正式更名为 **「电邮」**（桌面图标名与顶栏标题同步更新）。
-- **App 图标**：升级为选定的 **01 号双层平叠暖色信封** 自适应图标。
-- **沿用原固定签名**：与 `v1.0.02` 共享同一份 `app/vaultgram-fixed.keystore` 签名及 `applicationId`（`com.vaultgram.app`），可直接覆盖安装，原有聊天与原图/原视频数据无缝保留。
+## v1.0.04 更新内容
+- **长按复制**：支持一键复制已发送消息文字（无文字的媒体/文件消息复制原文件名）。
+- **长按编辑**：支持重新编辑已发送消息或媒体附带文字，自动记录每一次编辑的精确时间。
+- **长按分享**：支持通过系统分享面板转发文字或无损原图/原视频/原文件（内置 FileProvider）。
+- **长按信息详情**：展示该条消息的发送时间（精确到年月日时分秒）以及每一次编辑的年月日时分秒记录。
+- **无损覆盖升级**：Room 数据库内置 `MIGRATION_1_2` 无损迁移，且沿用同一份固定签名 `app/vaultgram-fixed.keystore`，可直接覆盖安装保留全部数据。
 
 ## 版本信息
-- `versionName`: `1.0.03`
-- `versionCode`: `10003`
+- `versionName`: `1.0.04`
+- `versionCode`: `10004`
 - `applicationId`: `com.vaultgram.app`

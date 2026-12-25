@@ -92,6 +92,11 @@ fun formatTime(timestamp: Long): String {
     return sdf.format(Date(timestamp))
 }
 
+fun formatFullDateTime(timestamp: Long): String {
+    val sdf = SimpleDateFormat("yyyy年MM月dd日 HH:mm:ss", Locale.getDefault())
+    return sdf.format(Date(timestamp))
+}
+
 fun highlightKeyword(
     text: String,
     query: String,
@@ -523,4 +528,159 @@ fun MediaViewerDialog(
             }
         }
     }
+}
+
+@Composable
+fun EditMessageDialog(
+    message: MessageEntity,
+    onDismiss: () -> Unit,
+    onConfirm: (String) -> Unit
+) {
+    val palette = LocalVaultPalette.current
+    var text by remember(message.id) { mutableStateOf(message.text) }
+    val isPureText = message.type == "TEXT"
+    val canSave = if (isPureText) text.isNotBlank() else true
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = palette.bgSurface,
+        title = {
+            Text(
+                text = if (isPureText) "编辑消息" else "编辑附带文字",
+                color = palette.textPrimary,
+                fontWeight = FontWeight.Bold
+            )
+        },
+        text = {
+            OutlinedTextField(
+                value = text,
+                onValueChange = { text = it },
+                label = { Text(if (isPureText) "消息内容" else "文字说明（可留空）") },
+                minLines = 3,
+                maxLines = 8,
+                modifier = Modifier.fillMaxWidth()
+            )
+        },
+        confirmButton = {
+            Button(
+                onClick = { onConfirm(text) },
+                enabled = canSave
+            ) {
+                Text("保存修改")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("取消", color = palette.textSecondary)
+            }
+        }
+    )
+}
+
+@Composable
+fun MessageDetailsDialog(
+    message: MessageEntity,
+    onDismiss: () -> Unit
+) {
+    val palette = LocalVaultPalette.current
+    val editList = remember(message.editHistory) { message.editTimestamps() }
+    val typeLabel = when (message.type) {
+        "IMAGE" -> "原图"
+        "VIDEO" -> "原视频"
+        "FILE" -> "原文件"
+        else -> "文字"
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = palette.bgSurface,
+        title = {
+            Text("信息详情", color = palette.textPrimary, fontWeight = FontWeight.Bold)
+        },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(palette.bgDeep)
+                        .padding(12.dp)
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text("发送时间", color = palette.textSecondary, fontSize = 12.sp)
+                        Text(
+                            text = formatFullDateTime(message.createdAt),
+                            color = palette.textPrimary,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
+                }
+
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(palette.bgDeep)
+                        .padding(12.dp)
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(
+                            text = if (editList.isEmpty()) "编辑记录" else "编辑记录（共 ${editList.size} 次）",
+                            color = palette.textSecondary,
+                            fontSize = 12.sp
+                        )
+                        if (editList.isEmpty()) {
+                            Text(
+                                text = "未编辑",
+                                color = palette.textPrimary,
+                                fontSize = 14.sp
+                            )
+                        } else {
+                            editList.forEachIndexed { idx, ts ->
+                                Text(
+                                    text = "第 ${idx + 1} 次编辑：${formatFullDateTime(ts)}",
+                                    color = palette.textPrimary,
+                                    fontSize = 13.sp
+                                )
+                            }
+                        }
+                    }
+                }
+
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(palette.bgDeep)
+                        .padding(12.dp)
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text("消息属性", color = palette.textSecondary, fontSize = 12.sp)
+                        Text("类型：$typeLabel", color = palette.textPrimary, fontSize = 13.sp)
+                        if (!message.originalFileName.isNullOrBlank()) {
+                            Text(
+                                text = "文件名：${message.originalFileName}",
+                                color = palette.textPrimary,
+                                fontSize = 13.sp
+                            )
+                            Text(
+                                text = "大小：${formatBytes(message.fileSize)}",
+                                color = palette.textPrimary,
+                                fontSize = 13.sp
+                            )
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text("关闭", color = palette.accent)
+            }
+        }
+    )
 }

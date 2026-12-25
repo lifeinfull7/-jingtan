@@ -1,5 +1,6 @@
 package com.vaultgram.app.data.local
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
@@ -41,5 +42,11 @@ data class MessageEntity(
     val originalFileName: String? = null,
     val mimeType: String? = null,
     val fileSize: Long = 0L,
-    val createdAt: Long = System.currentTimeMillis()
-)
+    val createdAt: Long = System.currentTimeMillis(),
+    @ColumnInfo(defaultValue = "")
+    val editHistory: String = ""
+) {
+    fun editTimestamps(): List<Long> =
+        if (editHistory.isBlank()) emptyList()
+        else editHistory.split(",").mapNotNull { it.trim().toLongOrNull() }
+}

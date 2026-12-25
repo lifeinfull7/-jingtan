@@ -1,6 +1,11 @@
 package com.vaultgram.app.ui
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
 import android.net.Uri
+import androidx.core.content.FileProvider
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -36,6 +41,9 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AttachFile
 import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Download
@@ -80,6 +88,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -119,6 +128,9 @@ fun VaultGramAppRoot(viewModel: VaultViewModel) {
     var pendingRestoreMode by remember { mutableStateOf(RestoreMode.MERGE) }
     var pendingSaveMessage by remember { mutableStateOf<MessageEntity?>(null) }
     var viewerMessage by remember { mutableStateOf<MessageEntity?>(null) }
+    var editingMessage by remember { mutableStateOf<MessageEntity?>(null) }
+    var detailsMessage by remember { mutableStateOf<MessageEntity?>(null) }
+    val context = LocalContext.current
 
     val exportBackupLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/octet-stream")
@@ -211,6 +223,24 @@ fun VaultGramAppRoot(viewModel: VaultViewModel) {
                 pendingSaveMessage = msg
                 saveMediaLauncher.launch(msg.originalFileName ?: "vaultgram_media")
             },
+            onCopyMessage = { msg ->
+                val content = msg.text.ifBlank { msg.originalFileName.orEmpty() }
+                if (content.isNotBlank()) {
+                    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                    clipboard.setPrimaryClip(ClipData.newPlainText("电邮消息", content))
+                    viewModel.showBanner(if (msg.text.isNotBlank()) "已复制到剪贴板" else "已复制文件名")
+                }
+            },
+            onEditMessage = { editingMessage = it },
+            onShareMessage = { msg ->
+                shareMessageViaSystem(
+                    context = context,
+                    message = msg,
+                    mediaFile = msg.mediaFileName?.let { viewModel.getMediaFile(it) },
+                    onError = { err -> viewModel.showBanner(err) }
+                )
+            },
+            onShowMessageDetails = { detailsMessage = it },
             onDeleteMessage = { viewModel.deleteMessage(it) },
             onEditChat = { editingChat = activeChat }
         )
@@ -285,6 +315,61 @@ fun VaultGramAppRoot(viewModel: VaultViewModel) {
                 }
             )
         }
+    }
+
+    editingMessage?.let { msg ->
+        EditMessageDialog(
+            message = msg,
+            onDismiss = { editingMessage = null },
+            onConfirm = { newText ->
+                viewModel.editMessage(msg, newText)
+                editingMessage = null
+            }
+        )
+    }
+
+    detailsMessage?.let { msg ->
+        MessageDetailsDialog(
+            message = msg,
+            onDismiss = { detailsMessage = null }
+        )
+    }
+}
+
+private fun shareMessageViaSystem(
+    context: Context,
+    message: MessageEntity,
+    mediaFile: java.io.File?,
+    onError: (String) -> Unit
+) {
+    runCatching {
+        val intent = if (mediaFile != null && mediaFile.exists()) {
+            val uri = FileProvider.getUriForFile(
+                context,
+                "${context.packageName}.fileprovider",
+                mediaFile
+            )
+            Intent(Intent.ACTION_SEND).apply {
+                type = message.mimeType ?: "*/*"
+                putExtra(Intent.EXTRA_STREAM, uri)
+                if (message.text.isNotBlank()) {
+                    putExtra(Intent.EXTRA_TEXT, message.text)
+                }
+                clipData = ClipData.newRawUri(message.originalFileName ?: "media", uri)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+        } else {
+            Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_TEXT, message.text)
+            }
+        }
+        val chooser = Intent.createChooser(intent, "分享消息").apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        context.startActivity(chooser)
+    }.onFailure {
+        onError("无法调起系统分享：${it.message ?: "未知错误"}")
     }
 }
 
@@ -703,6 +788,10 @@ private fun ChatDetailScreen(
     onAttachMedia: () -> Unit,
     onOpenMedia: (MessageEntity) -> Unit,
     onDownloadMedia: (MessageEntity) -> Unit,
+    onCopyMessage: (MessageEntity) -> Unit,
+    onEditMessage: (MessageEntity) -> Unit,
+    onShareMessage: (MessageEntity) -> Unit,
+    onShowMessageDetails: (MessageEntity) -> Unit,
     onDeleteMessage: (MessageEntity) -> Unit,
     onEditChat: () -> Unit
 ) {
@@ -1144,6 +1233,40 @@ private fun ChatDetailScreen(
                                 expanded = menuOpen,
                                 onDismissRequest = { menuOpen = false }
                             ) {
+                                if (msg.text.isNotBlank() || !msg.originalFileName.isNullOrBlank()) {
+                                    DropdownMenuItem(
+                                        text = { Text("复制") },
+                                        leadingIcon = { Icon(Icons.Default.ContentCopy, contentDescription = null) },
+                                        onClick = {
+                                            menuOpen = false
+                                            onCopyMessage(msg)
+                                        }
+                                    )
+                                }
+                                DropdownMenuItem(
+                                    text = { Text("编辑") },
+                                    leadingIcon = { Icon(Icons.Default.Edit, contentDescription = null) },
+                                    onClick = {
+                                        menuOpen = false
+                                        onEditMessage(msg)
+                                    }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text("分享") },
+                                    leadingIcon = { Icon(Icons.Default.Share, contentDescription = null) },
+                                    onClick = {
+                                        menuOpen = false
+                                        onShareMessage(msg)
+                                    }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text("信息详情") },
+                                    leadingIcon = { Icon(Icons.Default.Info, contentDescription = null) },
+                                    onClick = {
+                                        menuOpen = false
+                                        onShowMessageDetails(msg)
+                                    }
+                                )
                                 if (msg.mediaFileName != null) {
                                     DropdownMenuItem(
                                         text = { Text("保存原文件到手机") },

@@ -195,6 +195,26 @@ class VaultRepository(
         }
     }
 
+    suspend fun editMessage(message: MessageEntity, newText: String): Boolean =
+        withContext(Dispatchers.IO) {
+            val trimmed = newText.trim()
+            if (message.type == "TEXT" && trimmed.isEmpty()) return@withContext false
+            if (trimmed == message.text) return@withContext false
+            val now = System.currentTimeMillis()
+            val updatedHistory = if (message.editHistory.isBlank()) {
+                now.toString()
+            } else {
+                "${message.editHistory},$now"
+            }
+            dao.updateMessage(
+                message.copy(
+                    text = trimmed,
+                    editHistory = updatedHistory
+                )
+            )
+            true
+        }
+
     suspend fun deleteMessage(message: MessageEntity) = withContext(Dispatchers.IO) {
         message.mediaFileName?.let { getMediaFile(it).delete() }
         dao.deleteMessage(message)

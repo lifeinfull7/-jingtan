@@ -7,7 +7,7 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class VaultBackupManifest(
     val format: String = "VaultGramBackup",
-    val version: String = "1.0.03",
+    val version: String = "1.0.04",
     val exportedAt: Long = System.currentTimeMillis(),
     val chats: List<ChatEntity>,
     val messages: List<MessageEntity>

@@ -130,6 +130,10 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun showBanner(message: String) {
+        _statusBanner.value = message
+    }
+
     fun clearStatusBanner() {
         _statusBanner.value = null
     }
@@ -196,6 +200,15 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
                 refreshStats()
             } finally {
                 _isBusy.value = false
+            }
+        }
+    }
+
+    fun editMessage(message: MessageEntity, newText: String) {
+        viewModelScope.launch {
+            val edited = repo.editMessage(message, newText)
+            if (edited) {
+                _statusBanner.value = "消息已更新"
             }
         }
     }
